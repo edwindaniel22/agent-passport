@@ -1,0 +1,24 @@
+# Agent Passport — authorization model (OpenFGA DSL, schema 1.1)
+#
+# This is the HUMAN side of the control plane: who may do what to a document.
+# The AGENT side (an agent may act only within its token scope AND only where
+# its principal is allowed) is composed at runtime in src/authorize.ts, exactly
+# as decided in the fga-docs-agents project: the agent intersection lives in the
+# application layer, not inside this model. Here we only answer "can this user
+# edit / view this document." The token and the authorize() seam add the agent.
+
+model
+  schema 1.1
+
+type user
+
+type document
+  relations
+    # direct grants
+    define owner: [user]
+    define editor: [user] or owner
+    define viewer: [user] or editor
+
+    # the permissions the runtime asks about (see toolToRelation in authorize.ts)
+    define can_view: viewer
+    define can_edit: editor

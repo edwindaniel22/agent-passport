@@ -1,0 +1,33 @@
+# Relationship data for the demo.
+#
+# Two humans, one document:
+#   - alice OWNS document:roadmap   -> alice can_edit and can_view
+#   - bob   VIEWS document:roadmap  -> bob can_view, but NOT can_edit
+#
+# These two facts, combined with the two demo tokens (scripts/mint-token.mjs),
+# produce the two denial paths the project is built to show. See README.
+
+tuples:
+  - user: user:alice
+    relation: owner
+    object: document:roadmap
+
+  - user: user:bob
+    relation: viewer
+    object: document:roadmap
+
+# Sanity checks you can run with `fga model test` once a store is loaded,
+# or rely on scripts/demo.mjs to exercise end to end through the server.
+assertions:
+  - user: user:alice
+    relation: can_edit
+    object: document:roadmap
+    expectation: true
+  - user: user:bob
+    relation: can_edit
+    object: document:roadmap
+    expectation: false
+  - user: user:bob
+    relation: can_view
+    object: document:roadmap
+    expectation: true
