@@ -1,0 +1,31 @@
+{
+  "name": "agent-passport",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A runtime control plane for AI agents: scoped OAuth 2.1 tokens (identity) checked against a relationship-based OpenFGA policy (authorization) on every MCP tool call.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Edwin Daniel",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "server": "tsx --env-file=.env src/server.ts",
+    "keys": "node scripts/gen-keys.mjs",
+    "mint": "node scripts/mint-token.mjs",
+    "seed": "node scripts/seed-openfga.mjs",
+    "demo": "node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@openfga/sdk": "0.8.1",
+    "@openfga/syntax-transformer": "0.2.3",
+    "express": "4.22.3",
+    "jose": "5.10.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.25",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}
