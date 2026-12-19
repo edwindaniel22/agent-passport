@@ -4,7 +4,7 @@
 // to log as an allowed one.
 
 import { appendFileSync } from "node:fs";
-import type { AuditEntry, AuthzDecision, TokenClaims } from "./types.ts";
+import type { AuditEntry, AuthzDecision, TokenClaims, TokenFailure } from "./types.ts";
 
 const AUDIT_PATH = new URL("../audit.log", import.meta.url);
 
@@ -27,6 +27,35 @@ export function record(args: {
     gate: decision.gate,
     reason: decision.reason,
   };
+  return append(entry);
+}
+
+/**
+ * Record a request rejected at the token layer (401), before authorize() ran.
+ * agent and principal are null because the token failed verification, so its
+ * claims are unverified and cannot be attributed. Only the failure category and
+ * the verifier's message are logged, never the raw token.
+ */
+export function recordTokenRejection(args: {
+  tool: string;
+  failure: TokenFailure;
+  reason: string;
+}): AuditEntry {
+  return append({
+    ts: new Date().toISOString(),
+    agent: null,
+    principal: null,
+    tool: args.tool,
+    resource: null,
+    requiredScope: null,
+    effect: "deny",
+    gate: "token",
+    failure: args.failure,
+    reason: args.reason,
+  });
+}
+
+function append(entry: AuditEntry): AuditEntry {
   // One JSON object per line (JSONL): easy to tail, grep, and replay.
   appendFileSync(AUDIT_PATH, JSON.stringify(entry) + "\n");
   return entry;

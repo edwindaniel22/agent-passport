@@ -15,6 +15,7 @@ agent ──Bearer token──▶ MCP server (OAuth 2.1 resource server)
                          │
                          ├─ verify token: signature, expiry, audience   [identity]
                          │        └─ bad/expired/wrong-audience ▶ 401 + WWW-Authenticate
+                         │                                         + audit.log (gate "token")
                          │
                          ├─ authorize():
                          │     gate 1  token scoped for this action?     [identity]
@@ -34,7 +35,7 @@ Two humans and one document seed the demo. Alice owns `document:roadmap` (she ca
 | 1 | scoped read + write | bob (viewer) | edit | **DENIED (principal)** | the agent is scoped to write, but its principal cannot edit, so the agent is capped below its own scope |
 | 2 | scoped read only | alice (owner) | edit | **DENIED (scope)** | the principal can edit, but the token was not delegated write, so the principal caps the agent |
 | 3 | scoped read only | alice | read | **ALLOWED** | scope and principal both permit |
-| 4 | expired | alice | edit | **401** | rejected at the token layer before authorization runs |
+| 4 | expired | alice | edit | **401** | rejected at the token layer before authorization runs, and logged with gate `token` |
 
 ## Mapping to the standards
 
@@ -84,6 +85,7 @@ keys/                   local test keys (gitignored)
 
 - **The agent intersection lives in the application layer, not in one OpenFGA model.** OpenFGA resolves object to relation to user, so expressing "this agent's principal may touch this object" as a single model relation is awkward. Composing two cheap checks (scope, then principal) in `authorize()` keeps the token and the policy as two things that can be reasoned about on their own, and makes the decision auditable. This is the same choice, and the same reasoning, as the [fga-docs-agents](https://github.com/edwindaniel22/fga-docs-agents) project, whose authorization model this reuses.
 - **Audience-bound tokens.** The server checks that a token's `aud` names this resource. Without it, a token issued for one MCP server could be replayed against another.
+- **Pre-authorization rejections are audited too.** A 401 at the token layer writes a `gate: "token"` deny entry with the failure category (`expired`, `bad_signature`, `wrong_audience`, `wrong_issuer`, `missing`, `invalid`). `agent` and `principal` are null because the token failed verification, so its claims cannot be trusted. The raw token is never written to the log.
 - **Stateless server.** One MCP server and transport are built per request so each request's verified claims flow into its tool handlers in closure scope.
 
 ## Deferred to v2

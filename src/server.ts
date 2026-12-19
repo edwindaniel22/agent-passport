@@ -18,7 +18,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { verifyToken, TokenError, RESOURCE } from "./token.ts";
 import { authorize } from "./authorize.ts";
-import { record } from "./audit.ts";
+import { record, recordTokenRejection } from "./audit.ts";
 import type { TokenClaims } from "./types.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -91,12 +91,23 @@ function unauthorized(res: Response, detail: string) {
   res.status(401).json({ error: "invalid_token", error_description: detail });
 }
 
+/** What the rejected request asked for, read from the JSON-RPC body for the log. */
+function requestedTool(req: Request): string {
+  const body = req.body as { method?: unknown; params?: { name?: unknown } } | undefined;
+  if (body?.method === "tools/call" && typeof body.params?.name === "string") return body.params.name;
+  return typeof body?.method === "string" ? body.method : "unknown";
+}
+
 async function handleMcp(req: Request, res: Response) {
   let claims: TokenClaims;
   try {
     claims = await verifyToken(req.header("authorization"));
   } catch (err) {
-    if (err instanceof TokenError) return unauthorized(res, err.message);
+    if (err instanceof TokenError) {
+      // Pre-authorization rejection: claims are unverified, so principal is null.
+      recordTokenRejection({ tool: requestedTool(req), failure: err.failure, reason: err.message });
+      return unauthorized(res, err.message);
+    }
     throw err;
   }
 

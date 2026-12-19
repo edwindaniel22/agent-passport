@@ -14,8 +14,8 @@
 
 import { createPublicKey, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { jwtVerify } from "jose";
-import type { TokenClaims } from "./types.ts";
+import { jwtVerify, errors } from "jose";
+import type { TokenClaims, TokenFailure } from "./types.ts";
 
 const ISSUER = process.env.AP_ISSUER ?? "https://issuer.local/agent-passport";
 
@@ -29,10 +29,25 @@ function publicKey(): KeyObject {
 }
 
 export class TokenError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** Failure category for the audit log. The token itself is never kept. */
+    readonly failure: TokenFailure = "invalid",
+  ) {
     super(message);
     this.name = "TokenError";
   }
+}
+
+/** Map a jose error to a failure category for the audit log. */
+function classify(err: unknown): TokenFailure {
+  if (err instanceof errors.JWTExpired) return "expired";
+  if (err instanceof errors.JWSSignatureVerificationFailed) return "bad_signature";
+  if (err instanceof errors.JWTClaimValidationFailed) {
+    if (err.claim === "aud") return "wrong_audience";
+    if (err.claim === "iss") return "wrong_issuer";
+  }
+  return "invalid";
 }
 
 /**
@@ -41,9 +56,9 @@ export class TokenError extends Error {
  * 401 with a WWW-Authenticate header in one place.
  */
 export async function verifyToken(bearer: string | undefined): Promise<TokenClaims> {
-  if (!bearer) throw new TokenError("missing Authorization: Bearer token");
+  if (!bearer) throw new TokenError("missing Authorization: Bearer token", "missing");
   const token = bearer.replace(/^Bearer\s+/i, "").trim();
-  if (!token) throw new TokenError("empty bearer token");
+  if (!token) throw new TokenError("empty bearer token", "missing");
 
   try {
     const { payload } = await jwtVerify(token, publicKey(), {
@@ -54,6 +69,6 @@ export async function verifyToken(bearer: string | undefined): Promise<TokenClai
     return payload as unknown as TokenClaims;
   } catch (err) {
     // jose throws for bad signature, expiry, and audience mismatch alike.
-    throw new TokenError(`token rejected: ${(err as Error).message}`);
+    throw new TokenError(`token rejected: ${(err as Error).message}`, classify(err));
   }
 }

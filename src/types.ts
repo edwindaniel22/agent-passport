@@ -32,14 +32,27 @@ export interface AuthzDecision {
   reason: string;
 }
 
+/** Why a bearer token was rejected before authorize() ran. */
+export type TokenFailure =
+  | "missing"
+  | "expired"
+  | "bad_signature"
+  | "wrong_audience"
+  | "wrong_issuer"
+  | "invalid";
+
 export interface AuditEntry {
   ts: string;
-  agent: string;
+  /** null when the token failed verification: its claims cannot be trusted. */
+  agent: string | null;
   principal: string | null;
   tool: string;
-  resource: string;
-  requiredScope: string;
+  resource: string | null;
+  requiredScope: string | null;
   effect: AuthzEffect;
-  gate: "scope" | "principal" | null;
+  /** "token" marks a pre-authorization rejection (401) at the token layer. */
+  gate: "token" | "scope" | "principal" | null;
+  /** Set only on gate "token": the failure category, never the token itself. */
+  failure?: TokenFailure;
   reason: string;
 }
