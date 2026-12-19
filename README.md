@@ -1,12 +1,12 @@
 # Agent Passport
 
-A runtime security layer for AI agents. An agent presents a scoped, short-lived OAuth 2.1 token to an MCP server, and every tool call is authorized against a relationship-based OpenFGA policy. The agent is capped at the intersection of its token scope (what it was delegated) and its principal's actual permissions (what the human can do). Every decision, allow or deny, is logged.
+A runtime security layer for AI agents. An agent presents a scoped, short-lived OAuth 2.1 token to an MCP server, and every tool call is authorized against a relationship-based OpenFGA policy. The agent is capped at the intersection of its token scope (what it was delegated) and its principal's actual permissions (what the person can do). Every decision, allow or deny, is logged.
 
 This is a thin end-to-end slice of both halves of the agent control plane in one system: identity (who the agent is and what it was granted) and fine-grained authorization (what it may do, on whose behalf).
 
 ## The idea in one line
 
-An agent may perform an action only if its token is scoped for it and its principal is allowed to do it on that specific resource. Scope caps the agent at or below what it was delegated. The principal caps the agent at or below what the human can do. Neither alone is enough.
+An agent may perform an action only if its token is scoped for it and its principal is allowed to do it on that specific resource. Scope caps the agent at or below what it was delegated. The principal caps the agent at or below what the person can do. Neither alone is enough.
 
 ## How a call flows
 
