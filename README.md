@@ -1,12 +1,12 @@
 # Agent Passport
 
-A runtime control plane for AI agents. An agent presents a scoped, short-lived OAuth 2.1 token to an MCP server, and every tool call is authorized against a relationship-based OpenFGA policy. The agent is capped at the **intersection** of its token scope (what it was delegated) and its principal's actual permissions (what the human can do). Every decision, allow or deny, is logged.
+A runtime control plane for AI agents. An agent presents a scoped, short-lived OAuth 2.1 token to an MCP server, and every tool call is authorized against a relationship-based OpenFGA policy. The agent is capped at the intersection of its token scope (what it was delegated) and its principal's actual permissions (what the human can do). Every decision, allow or deny, is logged.
 
-This is a thin end-to-end slice of both halves of the agent control plane in one system: **identity** (who the agent is and what it was granted) and **fine-grained authorization** (what it may do, on whose behalf).
+This is a thin end-to-end slice of both halves of the agent control plane in one system: identity (who the agent is and what it was granted) and fine-grained authorization (what it may do, on whose behalf).
 
 ## The idea in one line
 
-An agent may perform an action only if its token is scoped for it **and** its principal is allowed to do it on that specific resource. Scope caps the agent at or below what it was delegated. The principal caps the agent at or below what the human can do. Neither alone is enough.
+An agent may perform an action only if its token is scoped for it and its principal is allowed to do it on that specific resource. Scope caps the agent at or below what it was delegated. The principal caps the agent at or below what the human can do. Neither alone is enough.
 
 ## How a call flows
 
@@ -41,7 +41,7 @@ Two humans and one document seed the demo. Alice owns `document:roadmap` (she ca
 
 | Spec | Where it shows up |
 | --- | --- |
-| MCP Authorization (2026-07-28) | the MCP server is an OAuth 2.1 **resource server**: it validates presented tokens and enforces scope per tool, and it does not log users in. The pinned SDK (1.32.3) negotiates protocol version 2025-11-25 on the wire. The resource server rules this project uses are the same in both revisions. |
+| MCP Authorization (2026-07-28) | the MCP server is an OAuth 2.1 resource server: it validates presented tokens and enforces scope per tool, and it does not log users in. The pinned SDK (1.32.3) negotiates protocol version 2025-11-25 on the wire. The resource server rules this project uses are the same in both revisions. |
 | OAuth 2.1 | bearer access tokens, scope-based access, short-lived tokens; dynamic client registration and refresh tokens are deferred to v2 |
 | RFC 9728 (Protected Resource Metadata) | `GET /.well-known/oauth-protected-resource` advertises the authorization server; `401` responses carry `WWW-Authenticate` with `resource_metadata` and `error="invalid_token"` |
 | RFC 8707 (Resource Indicators) | tokens are audience-bound (`aud` = this server's resource id) and the server rejects tokens minted for a different resource, which closes the token-passthrough / confused-deputy gap the MCP spec forbids |
@@ -83,10 +83,10 @@ keys/                   local test keys (gitignored)
 
 ## Design decisions
 
-- **The agent intersection lives in the application layer, not in one OpenFGA model.** OpenFGA resolves object to relation to user, so expressing "this agent's principal may touch this object" as a single model relation is awkward. Composing two cheap checks (scope, then principal) in `authorize()` keeps the token and the policy as two things that can be reasoned about on their own, and makes the decision auditable. This is the same choice, and the same reasoning, as the [fga-docs-agents](https://github.com/edwindaniel22/fga-docs-agents) project, whose authorization model this reuses.
-- **Audience-bound tokens.** The server checks that a token's `aud` names this resource. Without it, a token issued for one MCP server could be replayed against another.
-- **Pre-authorization rejections are audited too.** A 401 at the token layer writes a `gate: "token"` deny entry with the failure category (`expired`, `bad_signature`, `wrong_audience`, `wrong_issuer`, `missing`, `invalid`). `agent` and `principal` are null because the token failed verification, so its claims cannot be trusted. The raw token is never written to the log.
-- **Stateless server.** One MCP server and transport are built per request so each request's verified claims flow into its tool handlers in closure scope.
+- The agent intersection lives in the application layer, not in one OpenFGA model. OpenFGA resolves object to relation to user, so expressing "this agent's principal may touch this object" as a single model relation is awkward. Composing two cheap checks (scope, then principal) in `authorize()` keeps the token and the policy as two things that can be reasoned about on their own, and makes the decision auditable. This is the same choice, and the same reasoning, as the [fga-docs-agents](https://github.com/edwindaniel22/fga-docs-agents) project, whose authorization model this reuses.
+- Audience-bound tokens: The server checks that a token's `aud` names this resource. Without it, a token issued for one MCP server could be replayed against another.
+- Pre-authorization rejections are audited too. A 401 at the token layer writes a `gate: "token"` deny entry with the failure category (`expired`, `bad_signature`, `wrong_audience`, `wrong_issuer`, `missing`, `invalid`). `agent` and `principal` are null because the token failed verification, so its claims cannot be trusted. The raw token is never written to the log.
+- Stateless server: One MCP server and transport are built per request so each request's verified claims flow into its tool handlers in closure scope.
 
 ## Deferred to v2
 
